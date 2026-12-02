@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // for final verification (GAME-TESTING.md §18).
 const baseURL = process.env.PW_BASE_URL || "http://localhost:4173";
 const isDev = baseURL.includes("5173");
+const AUDIT = "**/party/audit/**";
 
 export default defineConfig({
   testDir: "./tests",
@@ -21,8 +22,17 @@ export default defineConfig({
     serviceWorkers: "block",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 5"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: AUDIT },
+    { name: "mobile", use: { ...devices["Pixel 5"] }, testIgnore: AUDIT },
+    // The Tap Party audit (`npm run audit:party`): six phones per scenario.
+    // 51 scenarios of six browsers each: its own command, so `npm test` stays
+    // quick. It runs only when PARTY_AUDIT is set.
+    // `npm run audit:party -- --safari` runs it on WebKit, Safari's engine,
+    // as an iPhone.
+    ...(process.env.PARTY_AUDIT ? [
+      { name: "party-audit", use: { ...devices["Pixel 5"], actionTimeout: 20_000 }, testMatch: `${AUDIT}/*.spec.js` },
+      { name: "party-audit-safari", use: { ...devices["iPhone 13"], actionTimeout: 20_000 }, testMatch: `${AUDIT}/*.spec.js` },
+    ] : []),
   ],
   webServer: {
     // `preview` builds first, so this always tests fresh output.

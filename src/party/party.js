@@ -231,6 +231,7 @@ function gamePicker(container, initial) {
 /** Watch a room, as `seat` if given, else as whatever seat this phone kept. */
 function enter(newCode, seat) {
   code = newCode;
+  moved = false;
   me = seat || loadSeat(code);
   if (seat) saveSeat(code, seat.seat, seat.token);
   history.replaceState(null, "", `/party/?r=${code}`);
@@ -246,6 +247,12 @@ function enter(newCode, seat) {
 /** Apply a POST's answer, or show why it failed. Returns the data or null. */
 function answer(res, errEl) {
   if (!res.ok) {
+    // This seat was taken over by a phone that joined under the same name.
+    if (res.data.error === "bad seat" && me) {
+      moved = true;
+      render();
+      return null;
+    }
     if (errEl) errEl.textContent = explain(res.data.error);
     return null;
   }
@@ -267,6 +274,7 @@ function explain(error) {
     "your own": "That one's yours — pick someone else's.",
     "too late": "Too late — the vote is over.",
     "already started": "This party has already started — joining closed when it began.",
+    "name taken": "Someone with that name is already here. Pick another name.",
     "you're out": "You're out — no vote this time.",
   }[error] || (/^needs \d+ players$/.test(error) ? `This game needs at least ${error.split(" ")[1]} players.` : "That didn't work. Try again.");
 }
@@ -305,8 +313,11 @@ function gone(h, p) {
   show("gone");
 }
 
+let moved = false; // this phone's seat now belongs to another phone
+
 function render() {
   if (!room) return;
+  if (moved) return gone("You joined from another phone", "This seat is on your other phone or browser now. Carry on there.");
   const mine = mySeat();
   if (me && !mine) me = null; // a seat from some other room with this code
   if (!me) return renderJoin();
@@ -1069,14 +1080,25 @@ let following = false;
 let followAfter = 0; // no retry before this; Infinity once it cannot work
 async function followRematch() {
   if (following || rematching || Date.now() < followAfter) return;
+  // Already followed, and back on the old room's link: the seat is waiting.
+  if (loadSeat(room.next)) {
+    const next = room.next;
+    resetRound();
+    return enter(next, null);
+  }
   following = true;
   const mine = mySeat();
-  const res = await post({ type: "join", code: room.next, name: mine.name, emoji: mine.emoji });
+  const next = room.next;
+  const res = await post({ type: "join", code: next, name: mine.name, emoji: mine.emoji });
   following = false;
   if (res.ok) {
     resetRound();
     enter(res.data.code, { seat: res.data.seat, token: res.data.token });
     feed.accept(res.data.room, res.data.serverNow);
+  } else if (res.data.error === "name taken") {
+    // Someone there has this name: the join form lets this phone pick another.
+    resetRound();
+    enter(next, null);
   } else if (res.status === 0 || res.status === 429 || res.status >= 500) {
     followAfter = Date.now() + 2000; // lost or busy: try again, gently
   } else {

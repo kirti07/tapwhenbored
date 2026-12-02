@@ -19,7 +19,7 @@ let drawnFor = "";
 
 /** The title card: the rules in one line each, and each speaker's time. */
 export function title(room) {
-  return ["One of you sees SPY. Give one clue each, then vote someone out.", `${room.cap} sec per clue`, `${GAMES["sounds-sus"].vote / 1000} sec to vote`];
+  return ["One of you is the spy. Give one clue each, then vote someone out.", `${room.cap} sec per clue`, `${GAMES["sounds-sus"].vote / 1000} sec to vote`];
 }
 
 export function render(screen, c) {
@@ -77,7 +77,12 @@ function draw(screen, c, s) {
   const cardEl = (big) => {
     const f = el("div", `ss-card${peek ? (card.spy ? " is-spy" : " is-word") : ""}${big ? "" : " ss-card--small"}`);
     if (!peek) f.append(el("span", "ss-q arc-pix", "?"), el("span", "ss-cap arc-pix", "Secret card"));
-    else if (card.spy) f.append(el("span", "ss-w arc-pix", "SPY"), el("span", "ss-cap arc-pix", "You don't know the word"));
+    else if (card.spy) {
+      // Its own layout, so nobody mistakes it for a word that happens to be "Spy".
+      const role = el("span", "ss-role arc-pix");
+      role.append(el("span", "ss-role-lead", "You are"), " ", el("span", "ss-role-name", "the spy"));
+      f.append(el("span", "ss-cap arc-pix", "Secret role"), role, el("span", "ss-role-line", "You don't know the word. Blend in."));
+    }
     else f.append(el("span", "ss-w", card.word || "…"), el("span", "ss-cap arc-pix", "The secret word"));
     return f;
   };
@@ -86,7 +91,7 @@ function draw(screen, c, s) {
   if (s.phase === "card") {
     const ready = (s.ready || []).includes(me.seat);
     screen.append(cardEl(true), el("p", "ss-hint", peek
-      ? card.spy ? "Listen to the clues. Blend in. Don't get caught." : "Give a clue that proves you know it, without giving it away."
+      ? card.spy ? "Listen to the clues. Don't get caught." : "Give a clue that proves you know it, without giving it away."
       : ready ? "Ready. Waiting for everyone else…" : "Only you can see it. Keep a straight face."));
     if (!ready && !peek) screen.append(button("Reveal my card", "arc-btn--primary", () => { peek = true; redraw(); }));
     else if (!ready) screen.append(button("Hide & ready", "arc-btn--primary", () => { peek = false; act("ready"); redraw(); }));

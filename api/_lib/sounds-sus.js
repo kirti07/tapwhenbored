@@ -65,7 +65,9 @@ export function play(room, sus, spy, word, t) {
   const over = (by, lap) => ({ phase: "over", lap, endsAt: null, alive: live(t), laps, over: { by, spy, word: WORDS[word] } });
 
   // The host ending it, or the spy leaving, stops the game where it stands.
-  const stops = [[room.endedAt, "host"], [kicked[spy], "left"]].filter(([at]) => at != null).sort((a, b) => a[0] - b[0]);
+  // The spy may have been removed before play began, and so not be in `seats`.
+  const spyLeft = room.players.find((p) => p.seat === spy)?.kickedAt;
+  const stops = [[room.endedAt, "host"], [spyLeft, "left"]].filter(([at]) => at != null).sort((a, b) => a[0] - b[0]);
   const T = stops.length ? Math.min(t, stops[0][0]) : t;
   const stopped = (lap) => (stops.length && stops[0][0] <= t ? over(stops[0][1], lap) : null);
 
