@@ -822,3 +822,91 @@ test.describe("room size and turns", () => {
     expect((await p.room()).sus.phase).toBe("vote");
   });
 });
+
+test.describe("one name, one seat", () => {
+  test("a phone joining under the name of a quiet seat takes that seat over", async () => {
+    const api = setup();
+    const p = await party(api, 2);
+    api.clock.advance(R.AWAY_MS + 1);
+    await p.as(0, { type: "ping" }); // the host is still here; P1 and P2 are not
+
+    const back = await api.post({ type: "join", code: p.code, name: "p1", emoji: 4 });
+    expect(back.status).toBe(200);
+    expect(back.body.seat).toBe(p.seats[1].seat);
+    expect(back.body.room.players.map((x) => x.name)).toEqual(["Aman", "P1", "P2"]);
+    // The new phone holds the seat; the old phone's token no longer works.
+    expect((await api.post({ type: "ping", code: p.code, seat: back.body.seat, token: back.body.token })).status).toBe(200);
+    expect((await p.as(1, { type: "ping" })).body.error).toBe("bad seat");
+  });
+
+  test("a returning phone gets its seat back even after the round has started", async () => {
+    const api = setup();
+    const p = await party(api, 2);
+    await toPlay(api, p);
+    api.clock.advance(R.AWAY_MS + 1);
+    const back = await api.post({ type: "join", code: p.code, name: "P2", emoji: 4 });
+    expect(back.status).toBe(200);
+    expect(back.body.seat).toBe(p.seats[2].seat);
+    // A name nobody holds is still turned away once the round has begun.
+    expect((await api.post({ type: "join", code: p.code, name: "New", emoji: 4 })).body.error).toBe("already started");
+  });
+
+  test("a name whose phone is still here is refused, and a removed player's name is free", async () => {
+    const api = setup();
+    const p = await party(api, 2);
+    const taken = await api.post({ type: "join", code: p.code, name: "P1", emoji: 4 });
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).toBe("name taken");
+    expect((await p.room()).players).toHaveLength(3);
+
+    await p.as(0, { type: "kick", target: p.seats[1].seat });
+    const fresh = await api.post({ type: "join", code: p.code, name: "P1", emoji: 4 });
+    expect(fresh.status).toBe(200);
+    expect(fresh.body.seat).toBe(3);
+  });
+});
+
+test.describe("fixes the race check found", () => {
+  test("Sounds Sus: removing the spy on the title card ends the game as \"left\"", async () => {
+    // The spy is dealt at random: take a room where it is not the host,
+    // whom nobody can remove.
+    for (let tries = 0; tries < 40; tries++) {
+      const api = setup();
+      const p = await party(api, 3, { game: "sounds-sus" });
+      await p.as(0, { type: "start" });
+      const cards = await Promise.all([1, 2, 3].map((n) => p.as(n, { type: "card" })));
+      const spy = [1, 2, 3].find((n) => cards[n - 1].body.spy);
+      if (!spy) continue;
+      await p.as(0, { type: "kick", target: p.seats[spy].seat });
+      const room = await p.room();
+      api.clock.advance(room.start + R.TITLE_MS - api.clock.now() + 1);
+      const sus = (await p.room()).sus;
+      expect(sus.phase).toBe("over");
+      expect(sus.over.by).toBe("left");
+      return;
+    }
+    throw new Error("the host was the spy forty times running");
+  });
+
+  test("Humour Me: an answer written before a skip does not carry onto the new phrase", async () => {
+    const api = setup();
+    const p = await party(api, 3, { game: "humour-me" });
+    await toPlay(api, p);
+    await p.as(0, { type: "skip" });
+    const room = await p.room();
+    api.clock.advance(R.timetable(room).playAt - api.clock.now() + 1);
+    // Everyone can answer the new phrase, and only those answers count.
+    for (const n of [0, 1, 2, 3]) expect((await p.as(n, { type: "answer", text: `new ${n}` })).status).toBe(200);
+    expect(Object.keys((await p.room()).results)).toHaveLength(4);
+  });
+
+  test("a removed seat is never the host: the earliest player still here is", async () => {
+    const api = setup();
+    const p = await party(api, 2);
+    // The crossing itself is the race check's job; here, its end state: the
+    // stored host has been removed.
+    await api.store.pipeline([["HSETNX", `party:${p.code}`, "x:0", api.clock.now()]]);
+    expect((await p.room()).host).toBe(p.seats[1].seat);
+    expect((await p.as(1, { type: "start" })).status).toBe(200);
+  });
+});

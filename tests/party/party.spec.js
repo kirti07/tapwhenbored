@@ -491,8 +491,11 @@ test("Sounds Sus: secret cards, clues, an innocent voted out, the spy caught in 
   const seen = [];
   for (const p of phones) {
     await p.getByRole("button", { name: "Reveal my card" }).click();
-    await expect(p.locator(".ss-card .ss-w")).not.toHaveText("…");
-    seen.push(await p.locator(".ss-card .ss-w").textContent());
+    await expect(p.locator(".ss-card.is-spy, .ss-card .ss-w")).not.toHaveText("…");
+    // The spy's card has its own layout and says so; the others show the word.
+    const isSpy = (await p.locator(".ss-card.is-spy").count()) > 0;
+    if (isSpy) await expect(p.locator(".ss-card")).toContainText(/You are\s+the spy/i);
+    seen.push(isSpy ? "SPY" : await p.locator(".ss-card .ss-w").textContent());
     await p.getByRole("button", { name: "Hide & ready" }).click();
   }
   const spy = seen.indexOf("SPY");

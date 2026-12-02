@@ -25,19 +25,30 @@
 //   name scale  HSET     party name; duration scale (1 in production)
 //   g cap       HSET     the game and its time limit, fixed at creation
 //   seats       HINCRBY  seat counter; the creator is seat 0
-//   h           HSET     the host's seat (moves if the host goes quiet)
+//   h           HSET     the host's seat (moves if the host goes quiet). If
+//                        that seat has been removed, the host is the
+//                        earliest-joined seat still in the room: parseRoom()
 //   start       HSETNX   when the host started the round
 //   ended       HSETNX   when the host ended the round early
 //   next        HSETNX   the rematch room's code
 //   p:{seat}    HSET     { name, emoji, joinedAt }
-//   t:{seat}    HSET     SHA-256 of the seat's token — never leaves the server
+//   t:{seat}    HSET     SHA-256 of the seat's token — never leaves the server.
+//                        Rewritten when a phone takes over a quiet seat by
+//                        joining under its name (see `join`)
 //   s:{seat}    HSET     last ping — never leaves the server
+//   k:{seat}:{ping} HSETNX  a takeover of a quiet seat, claimed on the last
+//                        ping the claimant saw, so only one phone wins it
 //   x:{seat}    HSETNX   when the seat was removed
 //   r:{seat}    HSETNX   { ms, moves, at } — Doodle On, Humour Me: { ms, at },
 //                        handed in; a blank Doodle On page adds blank: true
 //   c:{seat}    HSET     Doodle On: the artist's title for their doodle
 //   v:{seat}    HSET     Doodle On, Humour Me: { tag, at }, this seat's vote
 //   a:{seat}    HSETNX   Humour Me: the seat's answer
+//   r:{seat}:{n} a:{seat}:{n}
+//               HSETNX   Humour Me, after the host's nth skip: the result and
+//                        answer for that phrase. An answer belongs to the
+//                        phrase it was written for, so one that crosses a
+//                        skip is not carried onto the next phrase
 //   pi          HSETNX   Humour Me: the phrase, an index into PROMPTS
 //   pi{n}       HSETNX   Humour Me: { i, at }, the host's nth skip — a new
 //                        phrase, and the round starts again at `at`
@@ -171,7 +182,17 @@ function parseRoom(code, flat) {
   const titles = {};
   const answers = {};
   const sus = { ready: {}, lapAt: {}, call: {}, said: {}, ballots: {}, guess: f.sg == null ? null : f.sg === "1" };
+  // Humour Me: only what was handed in for the phrase in play counts.
+  let skips = 0;
+  while (f[`pi${skips + 1}`]) skips++;
   for (const [k, v] of Object.entries(f)) {
+    const phrase = /^(r|a):(\d+):(\d+)$/.exec(k);
+    if (phrase) {
+      if (Number(phrase[3]) !== skips) continue;
+      if (phrase[1] === "r") room.results[phrase[2]] = JSON.parse(v);
+      else answers[phrase[2]] = v;
+      continue;
+    }
     const lap = /^(o|b):(\d+):(\d+)$/.exec(k);
     if (lap) {
       const into = lap[1] === "o" ? sus.said : sus.ballots;
@@ -181,6 +202,7 @@ function parseRoom(code, flat) {
     const m = /^(p|t|s|r|v|c|a|y|l|q):(\d+)$/.exec(k);
     if (!m) continue;
     const seat = Number(m[2]);
+    if (skips && (m[1] === "r" || m[1] === "a")) continue; // for a skipped phrase
     if (m[1] === "p") {
       const p = JSON.parse(v);
       room.players.push({
@@ -204,6 +226,12 @@ function parseRoom(code, flat) {
     } else room.results[seat] = JSON.parse(v);
   }
   room.players.sort((a, b) => a.seat - b.seat);
+  // A removed seat cannot run the room. If a remove and a handover crossed
+  // and left one as host, the earliest-joined player still here is the host.
+  if (room.players.find((p) => p.seat === room.host)?.kickedAt != null) {
+    const here = room.players.filter((p) => p.kickedAt == null).sort((a, b) => a.joinedAt - b.joinedAt || a.seat - b.seat);
+    if (here.length) room.host = here[0].seat;
+  }
   // Humour Me: the phrase in play is the last one dealt.
   const dealt = room.prompt == null ? [] : [room.prompt];
   for (let n = 1; f[`pi${n}`]; n++) {
@@ -400,11 +428,29 @@ export function createHandler({ store, now = Date.now, scale = 1, limits = { pos
     },
 
     /* Joining closes when the host starts: the round is whoever is in the
-       room at that moment. */
-    async join(body, { code, room }) {
-      if (room.start != null) reject(409, "already started");
+       room at that moment.
+
+       One name, one seat. A phone that lost its seat (cleared storage,
+       another browser) cannot prove who it is, so it asks by name: if the
+       seat with that name has gone quiet it takes that seat over, at any
+       point in the party, and the old phone's token stops working. While
+       that seat's phone is still pinging, the name is taken. */
+    async join(body, { code, room, pings }) {
       const who = player(body);
       const key = roomKey(code);
+      const same = room.players.find((p) => p.kickedAt == null && p.name.toLowerCase() === who.name.toLowerCase());
+      if (same) {
+        const t = now();
+        if (t - (pings[same.seat] || 0) <= R.AWAY_MS * room.scale) reject(409, "name taken");
+        // Two phones asking at once: the claim is on the ping they both saw,
+        // so one gets the seat and the other is told the name is taken.
+        const [won] = await store.pipeline([["HSETNX", key, `k:${same.seat}:${pings[same.seat] || 0}`, 1]]);
+        if (!won) reject(409, "name taken");
+        const token = crypto.randomUUID();
+        const back = await write(code, [["HSET", key, `t:${same.seat}`, await sha256(token), `s:${same.seat}`, t]]);
+        return { code, seat: same.seat, token, room: back };
+      }
+      if (room.start != null) reject(409, "already started");
       const [n] = await store.pipeline([["HINCRBY", key, "seats", 1]]);
       const seat = n - 1;
       if (seat >= R.maxPlayers(room.game)) reject(409, "room full");
@@ -510,9 +556,11 @@ export function createHandler({ store, now = Date.now, scale = 1, limits = { pos
       const text = clean(body.text, R.MAX_ANSWER);
       if (!text) reject(400, "answer required");
       const key = roomKey(code);
+      // For the phrase this request saw: a skip that lands first leaves it behind.
+      const phrase = room.skips ? `:${room.skips}` : "";
       const next = await write(code, [
-        ["HSETNX", key, `a:${seat}`, text],
-        ["HSETNX", key, `r:${seat}`, JSON.stringify({ ms: Math.min(t - d.playAt, room.cap * 1000 * room.scale), at: t })],
+        ["HSETNX", key, `a:${seat}${phrase}`, text],
+        ["HSETNX", key, `r:${seat}${phrase}`, JSON.stringify({ ms: Math.min(t - d.playAt, room.cap * 1000 * room.scale), at: t })],
       ]);
       // Its tag, so this phone can grey out its own answer in the vote.
       return { room: next, tag: await tagOf(found.secret, seat) };

@@ -20,7 +20,11 @@
 .ss-q { font-size: 80px; }
 .ss-w { font-weight: 900; font-size: 44px; text-align: center; }
 .ss-w:not(.arc-pix) { font-family: var(--font-display); }
-.ss-card.is-spy .ss-w { font-size: 60px; }
+.ss-role { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.ss-role-lead { font-size: 16px; letter-spacing: 0.12em; color: #fff; }
+.ss-role-name { font-size: 40px; line-height: 1.1; }
+.ss-role-line { max-width: 20ch; text-align: center; font-size: 14px; font-weight: 700; color: #fff; }
+.ss-card--small .ss-role-name { font-size: 28px; }
 .ss-cap { font-size: 10px; letter-spacing: 0.16em; opacity: 0.75; text-align: center; }
 .ss-hint { margin: 0; text-align: center; color: var(--ink-soft); font-size: 14px; }
 

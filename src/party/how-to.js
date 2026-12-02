@@ -17,7 +17,7 @@ import "./how-to.css";
 const RULES = {
   "sounds-sus": (cap, players) => ({
     chips: [players, "~5–15 min", "1 spy"],
-    idea: "Everyone gets the same secret word, except one player: the spy, whose card just says SPY. Find the spy before they blend in.",
+    idea: "Everyone gets the same secret word, except one player: the spy, whose card says \"You are the spy\". Find the spy before they blend in.",
     steps: [
       ["Check your card", "Tap Reveal my card, read it, then Hide & ready. Nobody else can see it, so keep a straight face."],
       ["Give one clue each", `Go round in the order on screen. Say one word or a short phrase, out loud, that shows you know the word. Never the word itself, and not a clue so easy it gives the word away. The spy bluffs. You have ${cap} seconds; tap Done when you've spoken.`],
