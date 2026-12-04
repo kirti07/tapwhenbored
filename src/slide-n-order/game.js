@@ -5,6 +5,7 @@ import { initToggle as initThemeToggle } from "../shared/ui/theme.js";
 import { getInt, set as setPref } from "../shared/ui/prefs.js";
 import { recordPlay } from "../shared/ui/progress.js";
 import { getName, clean } from "../shared/ui/player.js";
+import { track } from "../shared/ui/track.js";
 
 (function () {
   "use strict";
@@ -503,10 +504,6 @@ import { getName, clean } from "../shared/ui/player.js";
     return url.toString();
   }
 
-  function track(name) {
-    try { window.gtag("event", name, { game: "slide-n-order" }); } catch (e) { /* analytics never matters */ }
-  }
-
   /** A fresh scramble from a fresh seed; leaves any challenge behind. */
   function restart() {
     leaveChallenge();
@@ -543,7 +540,7 @@ import { getName, clean } from "../shared/ui/player.js";
     },
     url: shareUrl,
   });
-  shareBtn.addEventListener("click", function () { track("challenge_shared"); });
+  shareBtn.addEventListener("click", function () { track("challenge_shared", { game: "slide-n-order" }); });
 
   tilesGrid.addEventListener("pointerdown", function (e) {
     if (ended || activePointerId !== null || settling) return; // one interaction at a time, and only once the last one has fully committed
@@ -644,7 +641,7 @@ import { getName, clean } from "../shared/ui/player.js";
     if (challenge) {
       showChallenge();
       shuffleBoard(challenge.seed);
-      track("challenge_link_opened");
+      track("challenge_link_opened", { game: "slide-n-order" });
     } else {
       shuffleBoard(randomSeed());
     }

@@ -3,6 +3,8 @@
  * End-card focus goes to the replay control, never a text field: Enter replays.
  */
 
+import { track } from "./track.js";
+
 var FOCUSABLE = [
   "a[href]",
   "button:not([disabled])",
@@ -268,6 +270,12 @@ export function initShare(opts) {
   btn.addEventListener("click", function () {
     var text = typeof opts.text === "function" ? opts.text() : opts.text || "";
     var url = shareUrl();
+
+    /* Counts the tap, not the outcome: a cancelled sheet still showed intent. */
+    track("share", {
+      game: location.pathname.split("/")[1],
+      method: navigator.share ? "native" : "copy",
+    });
 
     if (navigator.share) {
       /* Omit an empty `url`: word-steps puts its link in the text. */
