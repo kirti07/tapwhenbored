@@ -6,6 +6,7 @@
 
 import { get as getPref, getJSON, setJSON } from "./prefs.js";
 import { localDay } from "./day.js";
+import { track } from "./track.js";
 
 function key(slug) {
   return slug + ".today";
@@ -34,6 +35,7 @@ export function recordPlay(slug, score, lowerIsBetter) {
   }
 
   bumpStreak(slug, day);
+  track("game_complete", { game: slug, first_today: !(previous && previous.day === day) });
   return setJSON(key(slug), { day: day, score: next });
 }
 

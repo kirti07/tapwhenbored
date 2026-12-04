@@ -152,6 +152,15 @@ test.describe("Flip It", () => {
     expect(Number(shared.searchParams.get("beat"))).toBeGreaterThan(0);
     expect(await sentEvents(page)).toContain("challenge_shared");
 
+    // The events every solo game sends through the shared helpers (§19).
+    const params = await page.evaluate(() =>
+      Object.fromEntries(
+        window.dataLayer.filter((e) => e[0] === "event").map((e) => [e[1], e[2]]),
+      ),
+    );
+    expect(params.game_complete).toEqual({ game: "flip-it", first_today: true });
+    expect(params.share).toEqual({ game: "flip-it", method: "native" });
+
     const friend = await browser.newPage();
     await friend.goto(shared.pathname + shared.search);
     expect(await flipBoard(friend)).toEqual(board);

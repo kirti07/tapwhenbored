@@ -36,6 +36,7 @@ import { getName, setName } from "../shared/ui/player.js";
 import { initShare, createNote } from "../shared/ui/shell.js";
 import { initToggle as initThemeToggle } from "../shared/ui/theme.js";
 import { formatDuration } from "../shared/ui/format.js";
+import { track } from "../shared/ui/track.js";
 
 const $ = (id) => document.getElementById(id);
 const FACE_KEY = "party.face";
@@ -82,9 +83,6 @@ const player = (seat) => room.players.find((p) => p.seat === seat);
 const nameOf = (seat) => (player(seat) || { name: "Someone" }).name;
 const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]);
 const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;
-const track = (name, extra) => {
-  try { window.gtag("event", name, extra || {}); } catch (e) { /* analytics never matters */ }
-};
 
 function show(name) {
   if (screen === name) return;

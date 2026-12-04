@@ -6,6 +6,7 @@ import { getJSON, setJSON, get as getPref, set as setPref } from "../shared/ui/p
 import { recordPlay } from "../shared/ui/progress.js";
 import { getName, clean } from "../shared/ui/player.js";
 import { formatDuration as formatTime } from "../shared/ui/format.js";
+import { track } from "../shared/ui/track.js";
 
 (function () {
   "use strict";
@@ -659,10 +660,6 @@ import { formatDuration as formatTime } from "../shared/ui/format.js";
     return url.toString();
   }
 
-  function track(name) {
-    try { window.gtag("event", name, { game: "flip-it" }); } catch (e) { /* analytics never matters */ }
-  }
-
   // ---------- how to play ----------
   initHowto({ btn: howtoBtn, sheet: howtoSheet, backdrop: howtoBackdrop });
 
@@ -700,7 +697,7 @@ import { formatDuration as formatTime } from "../shared/ui/format.js";
     url: shareUrl,
   });
   shareBtn.addEventListener("click", function () {
-    if (canChallenge()) track("challenge_shared");
+    if (canChallenge()) track("challenge_shared", { game: "flip-it" });
   });
 
   initSoundToggle(soundBtn, sndUi);
@@ -766,7 +763,7 @@ import { formatDuration as formatTime } from "../shared/ui/format.js";
       level = challenge.level; // not written to prefs: the link's level is theirs
       showChallenge();
       load(generate(level, challenge.seed), challenge.seed);
-      track("challenge_link_opened");
+      track("challenge_link_opened", { game: "flip-it" });
     } else {
       deal();
     }
