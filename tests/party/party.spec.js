@@ -135,7 +135,33 @@ test("a party: pick a game, join by link and by code, end the round, podium, rem
   const shared = await riya.evaluate(() => window.shared);
   expect(shared.text).toMatch(/^.+ won ".+" — Flip It on Tap Party\. Start your own:$/);
   expect(shared.url).toMatch(/\/party\/\?from=share$/);
+  // On a phone that shares files, Share sends the recap card as a picture,
+  // with the same words and link as its caption.
+  await riya.evaluate(() => { navigator.canShare = (d) => !!d.files; });
+  await riya.click("#shareBtn");
+  await expect.poll(() => riya.evaluate(() => window.shared.files?.[0]?.type)).toBe("image/jpeg");
+  const card = await riya.evaluate(() => ({ text: window.shared.text, size: window.shared.files[0].size }));
+  expect(card.text).toMatch(/^.+ won ".+" — Flip It on Tap Party\. Start your own: .+\/party\/\?from=share$/);
+  expect(card.size).toBeGreaterThan(5000);
+  // A picture share is still counted as a result share, once per tap.
+  const sent = () => riya.evaluate(() => window.dataLayer.filter((e) => e[0] === "event").map((e) => e[1]));
+  expect((await sent()).filter((n) => n === "result_shared")).toHaveLength(2);
+  expect(await sent()).toContain("recap_shared");
+  // A phone that refuses the share sheet saves the card, so the tap does something.
+  await riya.evaluate(() => { navigator.share = () => Promise.reject(new DOMException("too late", "NotAllowedError")); });
+  const saved = riya.waitForEvent("download");
+  await riya.click("#shareBtn");
+  expect((await saved).suggestedFilename()).toBe("tap-party.jpg");
+  await expect(riya.locator("#shareNote")).toHaveText("Saved");
+  await riya.evaluate(() => { navigator.canShare = undefined; });
+
+  // A guest is told where they came and asked to host; the host is not.
   await expect(riya.locator("#hostOwn")).toBeVisible();
+  await expect(riya.locator("#hostPitch")).toHaveText(/^You (won|came 2nd)\. Your turn to host — it takes a minute\.$/);
+  await expect(riya.locator("#hostOwn")).toHaveClass(/arc-btn--primary/);
+  await expect(evil.locator("#hostPitch")).toHaveText("Your turn to host — it takes a minute.");
+  await expect(host.locator("#hostPitch")).toBeHidden();
+  await expect(host.locator("#hostOwn")).toHaveClass(/arc-btn--ghost/);
   await expect(host.locator("#hostActions")).toBeVisible();
   await expect(riya.locator("#hostActions")).toBeHidden();
   await expect(riya.locator("#rematchWait")).toBeVisible();

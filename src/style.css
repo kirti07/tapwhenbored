@@ -337,9 +337,10 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------ the arcade --
  *
- * Two columns on a wide screen, one on a phone. On a phone the roll is ordered
- * above the shelf: a board with somebody's name on it is the reason to play,
- * and it should not be three screens down.
+ * Two columns on a wide screen, one on a phone. On a phone Tap Party and the
+ * roll are ordered above the shelf, party first: a room to play with and a
+ * board with somebody's name on it are the reasons to play, and neither should
+ * be three screens down.
  */
 .hgrid {
   display: flex;
@@ -828,7 +829,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* -------------------------------------------------------------- tap party --
- * The party mode's strip under the roll, and the line a guest sees after a
+ * The party mode's strip above the roll, and the line a guest sees after a
  * party. Coral is Tap Party's accent, passed in inline like a cabinet's. */
 
 .party-strip { padding: 0 14px 14px; }

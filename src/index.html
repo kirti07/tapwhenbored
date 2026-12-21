@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3f2fa">
 <!-- theme-bootstrap -->
-<title>Tap When Bored — Free Online Games, No Download</title>
-<meta name="description" content="Free browser games for a quick break — pop bubble wrap, jump marbles, slide tiles into order, doodle in one line, solve today's word ladder. No download, no signup.">
+<title>Tap When Bored — Free Party Games on Everyone's Phone, No Download</title>
+<meta name="description" content="Free party games for the whole room: one link, everyone's phone, a winner in a minute or two. Plus eight tiny solo games for a quick break. No app, no download, no signup.">
 <link rel="canonical" href="https://www.tapwhenbored.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tap When Bored">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="Tap When Bored — Free Online Games, No Download">
-<meta property="og:description" content="A small shelf of free, single-player browser games. Pick one, it opens instantly.">
+<meta property="og:title" content="Tap When Bored — Free Party Games on Everyone's Phone, No Download">
+<meta property="og:description" content="Party games for the whole room, on everyone's phone, plus a small shelf of solo games. Free, no app, no signup.">
 <meta property="og:url" content="https://www.tapwhenbored.com/">
 <meta property="og:image" content="https://www.tapwhenbored.com/assets/tapwhenbored-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A finger tapping a ball, beside the Tap When Bored wordmark.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Tap When Bored — Free Online Games, No Download">
-<meta name="twitter:description" content="A small shelf of free, single-player browser games. Pick one, it opens instantly.">
+<meta name="twitter:title" content="Tap When Bored — Free Party Games on Everyone's Phone, No Download">
+<meta name="twitter:description" content="Party games for the whole room, on everyone's phone, plus a small shelf of solo games. Free, no app, no signup.">
 <meta name="twitter:image" content="https://www.tapwhenbored.com/assets/tapwhenbored-og.jpg">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script type="application/ld+json">
@@ -29,7 +29,7 @@
   "@type": "WebSite",
   "name": "Tap When Bored",
   "url": "https://www.tapwhenbored.com/",
-  "description": "A small shelf of free, single-player browser games.",
+  "description": "Free party games for a room full of phones, and a small shelf of single-player browser games.",
   "hasPart": []
 }
 </script>
@@ -69,7 +69,7 @@
   <header class="top">
     <div>
       <h1 class="brand">Tap <span class="w">When</span> <span class="b">Bored</span></h1>
-      <p class="brand-sub">Tiny games. Big breaks.</p>
+      <p class="brand-sub">Party games. Tiny breaks.</p>
     </div>
     <div class="top-r arc">
       <!-- Who this browser is. The name is filled in by script; the chip is
@@ -100,6 +100,21 @@
       <p class="intro">Eight cabinets, no coins, no queue. Marble Nostalgia when you want to think, Bubble Tap when you very much do not, Word Steps once a day, and Doodle On for when thirty seconds is genuinely all you have. Nothing here asks you to sign up — the board just wants a name to put next to your score.</p>
     </main>
 
+    <!-- Tap Party, the party mode, ahead of the roll: it is what the site
+         leads with. Plain links: this adds no JavaScript to the homepage, and
+         the party page is the only one that loads party code. -->
+    <section class="arc-screen arc party-strip" aria-labelledby="partyH" style="--accent:#e8503d;--accent-d:#ff5c8a">
+      <div class="party-strip-bar">
+        <h2 class="arc-pix" id="partyH">Tap Party</h2>
+        <span class="arc-chip">2&ndash;12 players</span>
+      </div>
+      <p class="party-strip-p">Games for the whole room, on everyone&rsquo;s phone. Race the same puzzle, or draw and vote — a winner in a minute or two.</p>
+      <div class="party-strip-go">
+        <a class="arc-btn arc-btn--primary" href="/party/">Start a party</a>
+        <a class="arc-btn arc-btn--ghost party-strip-join" href="/party/?join">Join</a>
+      </div>
+    </section>
+
     <!-- The attract panel.
          Rows are emitted from the registry so the panel is whole before any
          request is made; the holders and the scores arrive after, and a board
@@ -123,20 +138,6 @@
       <div class="arc-screen-foot">
         <a class="arc-link" href="/wall/">All eight cabinets &rarr;</a>
         <span class="arc-honesty">Boards are for fun — scores aren&rsquo;t verified.</span>
-      </div>
-    </section>
-
-    <!-- Tap Party, the party mode. Plain links: this adds no JavaScript to the
-         homepage, and the party page is the only one that loads party code. -->
-    <section class="arc-screen arc party-strip" aria-labelledby="partyH" style="--accent:#e8503d;--accent-d:#ff5c8a">
-      <div class="party-strip-bar">
-        <h2 class="arc-pix" id="partyH">Tap Party</h2>
-        <span class="arc-chip">2&ndash;12 players</span>
-      </div>
-      <p class="party-strip-p">Games for the whole room, on everyone&rsquo;s phone. Race the same puzzle, or draw and vote — a winner in a minute or two.</p>
-      <div class="party-strip-go">
-        <a class="arc-btn arc-btn--primary" href="/party/">Start a party</a>
-        <a class="arc-btn arc-btn--ghost party-strip-join" href="/party/?join">Join</a>
       </div>
     </section>
 
