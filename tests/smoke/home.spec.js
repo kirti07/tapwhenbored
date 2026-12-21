@@ -412,3 +412,21 @@ test("the Tap Party strip's player range matches what the party games take", asy
   await page.goto("/");
   await expect(page.locator(".party-strip .arc-chip")).toHaveText(`${lo}–${hi} players`);
 });
+
+test("Tap Party leads the page: above the roll and the shelf on a phone, top of the rail on a wide screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const y = async (sel) => (await page.locator(sel).first().boundingBox()).y;
+  expect(await y(".party-strip")).toBeLessThan(await y(".attract"));
+  expect(await y(".attract")).toBeLessThan(await y(".shelf .card"));
+  // Still room for a cabinet on the first screen.
+  expect(await y(".shelf .card")).toBeLessThan(844);
+  await expect(page.locator(".party-strip a", { hasText: "Start a party" })).toHaveAttribute("href", "/party/");
+  // The header is one row: the name chip sits beside the brand, not under it.
+  const brand = await page.locator(".top .brand").boundingBox();
+  expect(await y(".top .arc-idchip")).toBeLessThan(brand.y + brand.height);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(await y(".party-strip")).toBeLessThan(await y(".attract"));
+  expect(await y(".attract")).toBeLessThan(await y(".youcard"));
+});

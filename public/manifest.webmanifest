@@ -1,7 +1,7 @@
 {
   "name": "Tap When Bored",
   "short_name": "Tap When Bored",
-  "description": "A small shelf of free, single-player browser games. Pick one, it opens instantly.",
+  "description": "Party games for the whole room, on everyone's phone, plus a small shelf of solo games. Free, no app, no signup.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

@@ -510,6 +510,8 @@ body[data-game="sounds-sus"] { --game: var(--sus); }
 .award-who { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 700; }
 
 .final-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pitch { margin: 8px 0 -4px; text-align: center; text-wrap: balance; color: var(--ink-soft); font-weight: 700; }
+.pitch strong { color: var(--ink); }
 
 /* D4 · Doodle On's reveal. The order is animation-delay alone: the rest
    fewest votes first (set per item), the top doodle at --in, its "what is

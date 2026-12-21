@@ -822,6 +822,14 @@ function renderFinal(fresh) {
   const isHost = me.seat === room.host;
   $("hostActions").hidden = !isHost;
   $("rematchWait").hidden = isHost;
+  // A guest is asked to host next, and told where they came first.
+  // A vote nobody cast ranks every entry first, and that is not a win.
+  const ranked = !doodle() || finishers[0]?.votes > 0;
+  const place = ranked && table.find((x) => x.seat === me.seat)?.place;
+  $("pitchH").textContent = place === 1 ? "You won." : place ? `You came ${ordinal(place)}.` : "";
+  $("hostPitch").hidden = isHost;
+  $("hostOwn").classList.toggle("arc-btn--primary", !isHost);
+  $("hostOwn").classList.toggle("arc-btn--ghost", isHost);
 
   remember(table);
   trackOnce("party_completed", { players: table.length, game: room.game });
@@ -933,15 +941,21 @@ function shareText() {
 }
 const shareUrl = () => `${location.origin}/party/?from=share`;
 
-/* Doodle On shares a picture: the recap card, drawn on a canvas only when
-   someone taps Share. Registered ahead of the link share below, which it
-   then stops. */
+/* Share sends a picture where the phone can: the recap card, drawn on a
+   canvas only when someone taps Share. A picture is what gets passed round a
+   group chat. Registered ahead of the link share below, which it then stops.
+   A browser that cannot share a file shares the link instead, except in
+   Doodle On, where the doodle is the point and the card is saved. */
 const recapNote = createNote($("shareNote"));
+const sharesFiles = () => !!navigator.canShare?.({ files: [new File([], "tap-party.jpg", { type: "image/jpeg" })] });
 $("shareBtn").addEventListener("click", (e) => {
-  if (!drawing()) return;
+  if (!drawing() && !sharesFiles()) return;
   e.stopImmediatePropagation();
+  // The link share's own count, which this stops: a picture is still a share.
+  if (!drawing()) track("result_shared");
   shareRecap();
 });
+$("hostOwn").addEventListener("click", () => track("host_own_tapped", { role: me.seat === room.host ? "host" : "guest" }));
 
 async function shareRecap() {
   const blob = await recapCard();
@@ -950,9 +964,15 @@ async function shareRecap() {
   const file = new File([blob], "tap-party.jpg", { type: "image/jpeg" });
   const text = `${shareText()} ${shareUrl()}`;
   if (navigator.canShare?.({ files: [file] })) {
-    navigator.share({ files: [file], text }).catch(() => {});
+    // A cancelled sheet stays silent. A browser that decided the tap was too
+    // long ago to share on gets the card saved instead of nothing.
+    navigator.share({ files: [file], text }).catch((err) => { if (err?.name === "NotAllowedError") saveCard(blob); });
     return;
   }
+  saveCard(blob);
+}
+
+function saveCard(blob) {
   const a = el("a");
   a.href = URL.createObjectURL(blob);
   a.download = "tap-party.jpg";
@@ -961,7 +981,8 @@ async function shareRecap() {
   recapNote.show("Saved");
 }
 
-/** The 9:16 card: the prompt, the top doodle and its title, the ranking. */
+/** The 9:16 card: who took it, then the ranking. Doodle On leads with the
+ *  prompt and the top doodle; Sounds Sus names the spy in place of a ranking. */
 async function recapCard() {
   const W = 720;
   const H = 1280;
@@ -978,15 +999,22 @@ async function recapCard() {
   g.fillStyle = "#1b1c33";
   g.fillRect(0, 0, W, H);
   g.textAlign = "center";
-  line("TAP PARTY · DOODLE ON", W / 2, 90, 800, 30, "#ff5c8a");
+  line(`TAP PARTY · ${game().title.toUpperCase()}`, W / 2, 90, 800, 30, "#ff5c8a");
   line(room.name, W / 2, 150, 800, 46, "#ffffff");
-  const p = R.doodleRound(room);
-  line(`Turn this ${p.shape} into ${p.direction}`, W / 2, 200, 600, 28, "#b9b6d6");
 
   const table = R.placements(room);
   const top = table[0]?.result ? table[0] : null;
-  const withDoodle = top && $("recapDoodle").checked;
+  const withDoodle = drawing() && top && $("recapDoodle").checked;
   let y = 250;
+  if (drawing()) {
+    const p = R.doodleRound(room);
+    line(`Turn this ${p.shape} into ${p.direction}`, W / 2, 200, 600, 28, "#b9b6d6");
+  } else {
+    // The finale's own heading, so the card says what the screen said.
+    line($("podH").textContent, W / 2, 250, 800, 54, "#f0b429");
+    line($("podSub").textContent, W / 2, 304, 600, 28, "#b9b6d6");
+    y = 400;
+  }
   if (withDoodle) {
     const d = room.tally.find((x) => x.seat === top.seat);
     const img = $("topImg");
@@ -1002,11 +1030,13 @@ async function recapCard() {
     line(`by ${nameOf(top.seat)} · ${plural(top.votes, "vote")}`, W / 2, y, 600, 28, "#b9b6d6");
     y += 70;
   }
+  const spy = room.sus?.over?.spy;
   for (const r of table.slice(0, withDoodle ? 5 : 12)) {
+    const who = `${face(player(r.seat).emoji)} ${nameOf(r.seat)}`;
     g.textAlign = "left";
-    line(`${r.place ?? "–"}   ${face(player(r.seat).emoji)} ${nameOf(r.seat)}`, 90, y, 700, 32, r.place === 1 ? "#f0b429" : "#ffffff", 400);
+    line(spy == null ? `${r.place ?? "–"}   ${who}` : who, 90, y, 700, 32, r.place === 1 || r.seat === spy ? "#f0b429" : "#ffffff", 400);
     g.textAlign = "right";
-    line(rowText(r), W - 90, y, 600, 28, "#b9b6d6", 160);
+    line(spy == null ? rowText(r) : r.seat === spy ? "the spy" : "", W - 90, y, 600, 28, "#b9b6d6", 160);
     y += 54;
   }
   g.textAlign = "center";
